@@ -2173,15 +2173,24 @@ def list_runs(
     source: str | None = Query(default=None),
     actor: str | None = Query(default=None),
     include_dry: bool = Query(default=True),
+    status: str | None = Query(default=None),
 ):
-    """Historial, del más reciente al más viejo. Sin la traza."""
+    """Historial, del más reciente al más viejo. Sin la traza.
+
+    Con `status` (ok, err o waiting) filtra en la base, no en los últimos
+    `limit`: así la grilla encuentra una espera aunque tenga encima cientos de
+    corridas más nuevas (una programación cada 5 min tapa una espera de dos
+    días en los últimos 500; CB282 en BOT.2, 16/12/2026)."""
     # Por nombre, no por posición: el núcleo v0.3 metió `actor` en el medio de
     # la firma y la llamada posicional mandaba `include_dry` como actor — la
     # lista volvía vacía con la tabla llena, y sin un solo error.
-    filas = _instance.runs.list(
-        case_id=case_id, limit=limit, only_failed=only_failed, source=source,
-        actor=actor, include_dry=include_dry,
-    )
+    try:
+        filas = _instance.runs.list(
+            case_id=case_id, limit=limit, only_failed=only_failed, source=source,
+            actor=actor, include_dry=include_dry, status=status or None,
+        )
+    except StoreError as e:
+        raise HTTPException(400, str(e)) from e
     return [r.to_dict() for r in filas]
 
 

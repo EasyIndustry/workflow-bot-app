@@ -275,11 +275,15 @@ async function cargar(nombre, { reiniciar = false } = {}) {
   else atenuar(true);
 
   try {
-    const [resp, runs] = await Promise.all([
+    const [resp, runs, esperas] = await Promise.all([
       api.filasDeFuente(cfg, {
         search: estado.search, filters: estado.filtros, limit: estado.limite, offset: estado.offset,
       }),
       api.runs({ source: nombre, limit: 200 }).catch(() => []),
+      // Las esperas van aparte: entre los últimos 200 no siempre están. Una
+      // programación que corre cada 5 min las empuja afuera en un día y medio,
+      // y la fila quedaba sin el "esperando" (CB282 en BOT.2, 16/12/2026).
+      api.runs({ source: nombre, status: ESPERANDO, limit: 500 }).catch(() => []),
     ]);
     if (resp.result.status !== "ok") {
       estado.error = resp.result.message || "no se pudo leer la fuente";
@@ -292,6 +296,11 @@ async function cargar(nombre, { reiniciar = false } = {}) {
       // aparece un case_id es su run más nuevo, y es la única que importa acá.
       estado.ultimosRuns = new Map();
       for (const run of runs) {
+        if (!estado.ultimosRuns.has(run.case_id)) estado.ultimosRuns.set(run.case_id, run);
+      }
+      // Una espera vieja que no entró en los 200: es la última de su fila
+      // (una fila en espera no arranca otra corrida), así que va directo.
+      for (const run of esperas) {
         if (!estado.ultimosRuns.has(run.case_id)) estado.ultimosRuns.set(run.case_id, run);
       }
     }

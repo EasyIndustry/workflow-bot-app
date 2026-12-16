@@ -245,3 +245,30 @@ def test_la_segunda_decision_resuelve_con_lo_que_corrio_despues_del_primer_resum
     segunda = client.post(f"/api/core/runs/{run['run_id']}/resume", json={"value": "si"}).json()
     assert segunda["waiting"]["node_id"] == "D2"
     assert segunda["waiting"]["ayuda"] == "Antes se eligió eligio-si"
+
+
+def test_las_esperas_se_listan_aunque_haya_muchas_corridas_mas_nuevas(tmp_path):
+    # CB282 en BOT.2 (16/12/2026): una programación cada 5 min empujó la espera
+    # fuera de los últimos N runs y la grilla dejó de mostrarla. `status` tiene
+    # que filtrar en la base, no sobre los últimos `limit`.
+    client = _cliente(tmp_path)
+    core_api._instance.workflows.save("rapido", (
+        "flowchart TD\n"
+        "    SN1(inicio)\n"
+        '    N1["Marca § marca.poner | x={id}"]\n'
+        "    SN1 --> N1\n"
+    ))
+    assert _correr(client, "VIEJA").status_code == 200
+    for i in range(3):
+        r = client.post("/api/core/run", json={
+            "flow": "rapido", "case_id": f"N{i}", "source": "casos", "row": {"id": f"N{i}"},
+        })
+        assert r.status_code == 200
+    ultimos = client.get("/api/core/runs", params={"source": "casos", "limit": 3}).json()
+    assert "VIEJA" not in [x["case_id"] for x in ultimos]
+    esperas = client.get("/api/core/runs", params={"source": "casos", "status": "waiting", "limit": 3}).json()
+    assert [x["case_id"] for x in esperas] == ["VIEJA"]
+    assert all(x["status"] == "waiting" for x in esperas)
+    ok = client.get("/api/core/runs", params={"status": "ok"}).json()
+    assert sorted(x["case_id"] for x in ok) == ["N0", "N1", "N2"]
+    assert client.get("/api/core/runs", params={"status": "pausado"}).status_code == 400
