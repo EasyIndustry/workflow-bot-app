@@ -59,7 +59,7 @@ from backend.core.resources import ResourceError  # noqa: E402
 from backend.core.ports import PLUGIN_PORTS  # noqa: E402
 from backend.core.stores import StoreError  # noqa: E402
 from backend.core.users import DEFAULTS_POR_KIND, KINDS, UserError  # noqa: E402
-from webapp import contexto_agente, db_view, emparejamiento, identidad, indicadores, items_secretos, librerias, limites, migracion, plugin_catalog, plugin_install, updates  # noqa: E402
+from webapp import contexto_agente, db_view, emparejamiento, equipo, identidad, indicadores, items_secretos, librerias, limites, migracion, plugin_catalog, plugin_install, updates  # noqa: E402
 from webapp import (  # noqa: E402
     agent_provider_config,
     agent_providers,
@@ -379,6 +379,12 @@ def get_identidad():
     abre hacia acá, sin que este Bot tenga instalado ningún plugin.
     """
     return {"nombre": identidad.nombre(_instance)}
+
+
+@router.get("/equipo")
+def get_equipo():
+    """Procesador, memoria y disco de esta máquina. Ver `webapp/equipo.py`."""
+    return equipo.estado()
 
 
 @router.put("/identidad")

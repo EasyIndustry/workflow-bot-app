@@ -4,6 +4,19 @@ Qué hay hecho y verificado, por fecha. Lo más nuevo arriba. "Verificado"
 quiere decir corrido de verdad en una instalación Windows (la QA de
 desarrollo o la PC de un cliente), no sólo con tests.
 
+## 2026-12-22
+
+- **`GET /equipo`**: procesador, memoria y disco de la máquina
+  (`webapp/equipo.py`, stdlib). Lo pidió Leandro para ver las tres PCs juntas
+  desde el Bot maestro. **Verificado** en Windows (BOT-01): memoria y disco
+  coinciden con lo que informa el sistema.
+- **Las esperas de decisión se ven aunque sean viejas.** `GET /runs` acepta
+  `status` y la grilla pide las esperas aparte: una programación cada 5
+  minutos las sacaba de los últimos 200.
+- La suite de `webapp` pasa contra los núcleos v0.4.0-beta.1, v1.0.0-beta.1 y
+  v1.0.0, los que hay en las máquinas; el rojo de siempre es
+  `test_la_unidad_entera_se_puede_guardar` en Linux.
+
 ## 2026-10-29
 
 - **Núcleo v1.0.0, el primer estable.** Vendorizado con la mecánica de
